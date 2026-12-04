@@ -1,4 +1,4 @@
-# Databases — Assignment 1: Conceptual Database Design
+# Databases: Assignment 1: Conceptual Database Design
 
 Course assignment for **Databases (TU Graz)**. The task is to design a database using an
 Entity-Relationship (ER) diagram and derive a relational schema from it.
