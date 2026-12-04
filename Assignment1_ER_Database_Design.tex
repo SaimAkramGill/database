@@ -1,0 +1,467 @@
+\documentclass[11pt,a4paper]{article}
+
+% ------------------------------------------------------------------
+% Assignment 1 - Conceptual Database Design
+% Course: Databases (TU Graz)
+% Domain: Music Streaming Platform
+% Name: Muhammad Saim Akram
+% Matrikelnummer: 12344542
+% ------------------------------------------------------------------
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[a4paper,margin=2.2cm]{geometry}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{enumitem}
+\setlist{itemsep=2pt,topsep=3pt,parsep=0pt}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{ulem}        % \uline for underlined keys
+\normalem                % keep \emph as italics, not underline
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric,arrows.meta,positioning,fit,backgrounds,calc}
+\usepackage{pdflscape}   % landscape page for the ER diagram
+\usepackage{hyperref}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!50!black,
+  urlcolor=blue!50!black,
+  pdftitle={Assignment 1 - Conceptual Database Design},
+  pdfauthor={Databases TU Graz}
+}
+
+% Primary key helper: bold + underlined
+\newcommand{\pk}[1]{\uline{\textbf{#1}}}
+% Partial key (weak entity discriminator)
+\newcommand{\partialkey}[1]{\emph{#1}}
+
+\title{\textbf{Assignment 1 --- Conceptual Database Design}}
+\author{Databases (TU Graz)}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{center}
+\textbf{Deliverable:} Conceptual ER design and derived relational schema \\
+\textbf{Chosen domain:} Music Streaming Platform
+\end{center}
+
+\hrule
+\vspace{1em}
+
+% ==================================================================
+\section{Application Domain \& Motivation}
+% ==================================================================
+
+\subsection{Domain}
+This database is for a \textbf{music streaming platform} like Spotify or Apple Music.
+It stores the music catalog, the artists and labels behind the music, and the users
+who listen to it. Users pick a subscription plan, make playlists, follow artists and
+other users, and play tracks. Every play is saved so the app can recommend music,
+pay artists, and show statistics.
+
+\subsection{Data to be stored}
+\begin{itemize}[leftmargin=1.4em]
+  \item \textbf{Catalog:} artists (solo artists or bands), albums, tracks, genres, and
+        record labels.
+  \item \textbf{Users:} accounts, their subscription plan, and their payments.
+  \item \textbf{User content:} playlists and the tracks in them (in order), plus who
+        follows whom.
+  \item \textbf{Listening data:} play events, each linking a user to a track at a given
+        time and device.
+  \item \textbf{Credits:} which artists perform on which tracks (main or guest).
+\end{itemize}
+
+\subsection{Why it matters}
+A streaming service depends on three things that all need good data:
+(1)~\textbf{recommendations}, suggesting the right track to each user;
+(2)~\textbf{paying artists}, which needs an accurate record of every play; and
+(3)~\textbf{subscriptions}, managing plans and payments.
+A clear data model is the base for all three. Mistakes here (for example, treating a
+band like a single person, or losing the order of a playlist) lead to lost money and a
+worse user experience. This makes the domain a good, realistic design exercise.
+
+% ==================================================================
+\section{Sample Queries (plain English)}
+% ==================================================================
+
+\begin{enumerate}[leftmargin=1.8em]
+  \item List all tracks on an album, in the right track order.
+  \item Which artists played on a track, and who was a main performer versus a guest?
+  \item For a user, show all their playlists and how many tracks each one has.
+  \item Find the 10 most-played tracks in the last 30 days.
+  \item How many different users listened to an artist this month (for paying the
+        artist)?
+  \item Which users follow a given artist, and which users follow another user?
+  \item Show a user's payment history and which plan each payment was for.
+  \item List all albums released by a record label in a given year.
+  \item For a genre, find the albums in it and their release years.
+  \item Which devices does a user listen on most, and at what times of day?
+\end{enumerate}
+
+% ==================================================================
+\section{Data Requirements (textual, traceable to the queries)}
+% ==================================================================
+
+The requirements below were written together with the diagram. Each one lists the
+queries it supports.
+
+\begin{description}[leftmargin=0em,style=unboxed]
+  \item[R1 --- Users.] Each \textbf{user} has a \emph{user id}, an email, a display
+        name, and a signup date. \hfill\textit{(Q3, Q6, Q7, Q10)}
+  \item[R2 --- Plans.] Each \textbf{subscription plan} (e.g.\ Free, Premium, Family) has
+        a \emph{plan id}, a name, a monthly price, and an ad-free flag. A user has at
+        most one plan at a time; a user may also have no plan. \hfill\textit{(Q7)}
+  \item[R3 --- Payments (weak).] A user makes \textbf{payments}. A payment has no id of
+        its own; it is identified by its user plus a payment number and date, so it
+        cannot exist without the user. It stores an amount and the plan it paid for.
+        \hfill\textit{(Q7)}
+  \item[R4 --- Artists.] Each \textbf{artist} has an \emph{artist id}, a name, and a
+        country. An artist is either a \textbf{solo artist} (a person, with a birth
+        date) or a \textbf{band} (with a formation year). Every artist is exactly one of
+        the two (an ISA that is disjoint and total). \hfill\textit{(Q2, Q5, Q6)}
+  \item[R5 --- Band members.] A \textbf{band} has \textbf{solo artists} as members. Each
+        membership stores the instrument and join date. One solo artist can be in many
+        bands, and a band has many members. \hfill\textit{(context for Q2)}
+  \item[R6 --- Labels.] Each \textbf{record label} has a \emph{label id}, a name, and a
+        country. \hfill\textit{(Q8)}
+  \item[R7 --- Albums.] Each \textbf{album} has an \emph{album id}, a title, and a
+        release year. Every album is released by exactly one label and made by exactly
+        one artist. \hfill\textit{(Q1, Q8, Q9)}
+  \item[R8 --- Tracks (weak).] A \textbf{track} belongs to an album and is identified by
+        its track number plus the album id, so it cannot exist without the album. It has
+        a title and a duration. \hfill\textit{(Q1, Q4, Q5, Q10)}
+  \item[R9 --- Performs.] Many artists can \textbf{perform} on a track, and an artist can
+        perform on many tracks (M:N). This stores whether the artist was main or a guest.
+        \hfill\textit{(Q2, Q5)}
+  \item[R10 --- Genres.] Each \textbf{genre} has a \emph{genre id} and a name. An album
+        can have many genres, and a genre has many albums (M:N). \hfill\textit{(Q9)}
+  \item[R11 --- Playlists.] Each \textbf{playlist} has a \emph{playlist id}, a title, a
+        creation date, and a public/private flag. Each playlist belongs to one user.
+        \hfill\textit{(Q3)}
+  \item[R12 --- Playlist tracks.] A playlist \textbf{contains} many tracks, and a track
+        can be in many playlists (M:N). This stores the track's position and when it was
+        added. \hfill\textit{(Q3)}
+  \item[R13 --- Follow users.] A user can \textbf{follow} other users (M:N on users),
+        with a start date. \hfill\textit{(Q6)}
+  \item[R14 --- Follow artists.] A user can \textbf{follow} artists, and an artist has
+        many followers (M:N), with a start date. \hfill\textit{(Q6)}
+  \item[R15 --- Plays (weak).] A \textbf{play} is one user listening to one track at a
+        time. It is identified by the user plus the timestamp, so it cannot exist without
+        the user. It stores the device type and how much of the track was played.
+        \hfill\textit{(Q4, Q5, Q10)}
+\end{description}
+
+% ==================================================================
+\section{ER Diagram}
+% ==================================================================
+
+\subsection{Diagram}
+
+The diagram uses standard Chen ER notation: rectangles are entities, double rectangles
+are weak entities, diamonds are relationships, double diamonds are identifying
+relationships, and the triangle is the ISA specialization. The numbers (1, N, M) on the
+edges show the cardinalities. The full diagram is on the next page in landscape so it is
+easy to read.
+
+\begin{landscape}
+\thispagestyle{empty}
+\vspace*{\fill}
+\begin{center}
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+    x=1.7cm, y=1.45cm,
+    font=\small,
+    entity/.style={draw,rectangle,rounded corners=1pt,minimum height=9mm,minimum width=22mm,fill=blue!6},
+    weak/.style={draw,rectangle,double,double distance=1.3pt,minimum height=9mm,minimum width=22mm,fill=blue!6},
+    rel/.style={draw,diamond,aspect=2.2,inner sep=1pt,minimum height=8mm,minimum width=18mm,fill=green!10},
+    idrel/.style={draw,diamond,aspect=2.2,double,double distance=1.3pt,inner sep=1pt,minimum height=8mm,minimum width=18mm,fill=green!10},
+    isa/.style={draw,regular polygon,regular polygon sides=3,shape border rotate=180,inner sep=1.5pt,fill=orange!20},
+    line/.style={draw,thick,-},
+    card/.style={font=\footnotesize,inner sep=1.5pt,fill=white},
+    >=Latex
+  ]
+
+  % ===== ISA specialization (top) =====
+  \node[entity] (solo) at (6.0, 6.0) {SOLO\_ARTIST};
+  \node[entity] (band) at (10.0, 6.0) {BAND};
+  \node[rel]    (mem)  at (8.0, 7.3) {member};
+  \node[isa]    (isa)  at (8.0, 4.7) {ISA};
+
+  % ===== Social (follows) relationships (top-left) =====
+  \node[rel] (fu) at (1.5, 5.3) {follows\_user};
+  \node[rel] (fa) at (4.2, 4.2) {follows\_artist};
+
+  % ===== Subscription / user row =====
+  \node[entity] (plan) at (-1.2, 2.6) {PLAN};
+  \node[rel]    (subs) at (1.3, 2.6) {subscribes};
+  \node[entity] (user) at (4.0, 2.6) {USER};
+  \node[entity] (artist) at (8.0, 2.6) {ARTIST};
+
+  % ===== Payments (left) =====
+  \node[idrel] (makes) at (1.3, 0.7) {makes};
+  \node[weak]  (pay)   at (-1.2, 0.7) {PAYMENT};
+
+  % ===== Playlists & playback (lower-left) =====
+  \node[rel]   (owns) at (4.0, 0.7) {owns};
+  \node[entity](pl)   at (4.0,-1.0) {PLAYLIST};
+  \node[idrel] (gen)  at (1.3,-1.0) {generates};
+  \node[weak]  (pb)   at (-1.2,-1.0) {PLAYBACK};
+
+  % ===== Catalog (right) =====
+  \node[rel]    (prod)  at (8.0, 1.0) {produces};
+  \node[entity] (album) at (8.0,-0.6) {ALBUM};
+  \node[rel]    (rel)   at (11.2,-0.6) {releases};
+  \node[entity] (label) at (14.0,-0.6) {LABEL};
+  \node[idrel]  (hast)  at (8.0,-2.3) {has};
+  \node[weak]   (track) at (8.0,-4.0) {TRACK};
+  \node[rel]    (clf)   at (11.2,-2.3) {classified};
+  \node[entity] (genre) at (14.0,-2.3) {GENRE};
+
+  % ===== Performs / of (between user side and track) =====
+  \node[rel] (perf) at (5.5,-4.0) {performs};
+  \node[rel] (oft)  at (3.4,-2.6) {of};
+
+  % ================= edges =================
+  % ISA
+  \draw[line] (artist) -- (isa);
+  \draw[line] (isa) -- (solo);
+  \draw[line] (isa) -- (band);
+  \draw[line] (band) -- node[card]{M} (mem);
+  \draw[line] (mem) -- node[card]{N} (solo);
+
+  % subscription
+  \draw[line] (user) -- node[card,pos=0.5]{N} (subs);
+  \draw[line] (subs) -- node[card,pos=0.5]{1} (plan);
+
+  % follows_user (recursive on USER)
+  \draw[line] (user) to[out=120,in=-10] node[card,pos=0.55]{M} (fu);
+  \draw[line] (fu) to[out=180,in=150,looseness=1.6] node[card,pos=0.5]{N} (user.west);
+  % follows_artist
+  \draw[line] (user) -- node[card,pos=0.5]{M} (fa);
+  \draw[line] (fa) to[out=20,in=200] node[card,pos=0.5]{N} (artist.west);
+
+  % payments
+  \draw[line] (user) -- node[card,pos=0.5]{1} (makes);
+  \draw[line] (makes) -- node[card,pos=0.5]{N} (pay);
+
+  % playlists
+  \draw[line] (user) -- node[card,pos=0.5]{1} (owns);
+  \draw[line] (owns) -- node[card,pos=0.5]{N} (pl);
+
+  % playback
+  \draw[line] (user) to[out=-140,in=90] node[card,pos=0.5]{1} (gen);
+  \draw[line] (gen) -- node[card,pos=0.5]{N} (pb);
+
+  % catalog
+  \draw[line] (artist) -- node[card,pos=0.5]{1} (prod);
+  \draw[line] (prod) -- node[card,pos=0.5]{N} (album);
+  \draw[line] (album) -- node[card,pos=0.5]{N} (rel);
+  \draw[line] (rel) -- node[card,pos=0.5]{1} (label);
+  \draw[line] (album) -- node[card,pos=0.5]{1} (hast);
+  \draw[line] (hast) -- node[card,pos=0.5]{N} (track);
+  \draw[line] (album) -- node[card,pos=0.5]{M} (clf);
+  \draw[line] (clf) -- node[card,pos=0.5]{N} (genre);
+
+  % performs_on (ARTIST - TRACK) routed around the left
+  \draw[line] (artist) to[out=-150,in=90] node[card,pos=0.3]{M} (perf);
+  \draw[line] (perf) -- node[card,pos=0.5]{N} (track);
+
+  % of_track (PLAYBACK - TRACK)
+  \draw[line] (pb) to[out=-30,in=200] node[card,pos=0.5]{N} (oft);
+  \draw[line] (oft) to[out=20,in=180] node[card,pos=0.5]{1} (track.west);
+
+\end{tikzpicture}%
+}
+
+\vspace{1.2em}
+{\small\textit{Legend:} single rectangle $=$ entity;\quad
+\emph{double} rectangle $=$ weak entity (PAYMENT, TRACK, PLAYBACK);\quad
+diamond $=$ relationship;\quad
+\emph{double} diamond $=$ identifying relationship (makes, has, generates);\quad
+triangle $=$ ISA specialization (disjoint \& total).\quad
+Edge labels 1\,/\,N\,/\,M give the cardinalities.}
+\end{center}
+\vspace*{\fill}
+\end{landscape}
+
+\subsection{Textual ER Notation}
+
+\pk{Underlined bold} $=$ primary key; \partialkey{italic} $=$ the partial key of a weak
+entity. Each relationship shows its cardinality (1:1 / 1:N / M:N) and whether
+participation is total or partial.
+
+\paragraph{Entities}
+\begin{itemize}[leftmargin=1.4em]
+  \item \textbf{USER}( \pk{user\_id}, email, display\_name, signup\_date )
+  \item \textbf{PLAN}( \pk{plan\_id}, name, monthly\_price, ad\_free )
+  \item \textbf{PAYMENT} \emph{(weak; owner $=$ USER)}( \partialkey{payment\_no},
+        \partialkey{pay\_date}, amount ) --- identified by
+        USER.user\_id $+$ payment\_no $+$ pay\_date
+  \item \textbf{ARTIST}( \pk{artist\_id}, name, country ) --- superclass of the ISA
+        hierarchy
+    \begin{itemize}[leftmargin=1.4em]
+      \item \textbf{SOLO\_ARTIST}( birth\_date ) \emph{(subclass)}
+      \item \textbf{BAND}( formation\_year ) \emph{(subclass)}
+    \end{itemize}
+  \item \textbf{LABEL}( \pk{label\_id}, name, country )
+  \item \textbf{ALBUM}( \pk{album\_id}, title, release\_year )
+  \item \textbf{TRACK} \emph{(weak; owner $=$ ALBUM)}( \partialkey{track\_no}, title,
+        duration\_sec ) --- identified by ALBUM.album\_id $+$ track\_no
+  \item \textbf{GENRE}( \pk{genre\_id}, name )
+  \item \textbf{PLAYLIST}( \pk{playlist\_id}, title, created\_on, is\_public )
+  \item \textbf{PLAYBACK} \emph{(weak; owner $=$ USER)}( \partialkey{played\_at},
+        device\_type, completion ) --- identified by USER.user\_id $+$ played\_at
+\end{itemize}
+
+\paragraph{Relationships}
+\renewcommand{\arraystretch}{1.25}
+\begin{longtable}{@{}p{0.5cm}p{2.9cm}p{3.0cm}p{1.6cm}p{5.0cm}@{}}
+\toprule
+\textbf{\#} & \textbf{Relationship} & \textbf{Between} & \textbf{Card.} & \textbf{Participation} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{\#} & \textbf{Relationship} & \textbf{Between} & \textbf{Card.} & \textbf{Participation} \\
+\midrule
+\endhead
+1  & \textbf{subscribes\_to} & USER --- PLAN & N:1 & USER partial (may have no plan), PLAN partial \\
+2  & \textbf{makes} \emph{(id.)} & USER --- PAYMENT & 1:N & PAYMENT total (weak), USER partial \\
+3  & \textbf{owns} & USER --- PLAYLIST & 1:N & PLAYLIST total, USER partial \\
+4  & \textbf{generates} \emph{(id.)} & USER --- PLAYBACK & 1:N & PLAYBACK total (weak), USER partial \\
+5  & \textbf{of\_track} & PLAYBACK --- TRACK & N:1 & PLAYBACK total, TRACK partial \\
+6  & \textbf{follows\_user} & USER --- USER (recursive) & M:N & both partial; attr: since\_date \\
+7  & \textbf{follows\_artist} & USER --- ARTIST & M:N & both partial; attr: since\_date \\
+8  & \textbf{produces} & ARTIST --- ALBUM & 1:N & ALBUM total, ARTIST partial \\
+9  & \textbf{releases} & LABEL --- ALBUM & 1:N & ALBUM total, LABEL partial \\
+10 & \textbf{has\_track} \emph{(id.)} & ALBUM --- TRACK & 1:N & TRACK total (weak), ALBUM total \\
+11 & \textbf{performs\_on} & ARTIST --- TRACK & M:N & both partial; attr: is\_featured \\
+12 & \textbf{classified\_as} & ALBUM --- GENRE & M:N & both partial \\
+13 & \textbf{contains} & PLAYLIST --- TRACK & M:N & both partial; attr: position, added\_on \\
+14 & \textbf{member\_of} & BAND --- SOLO\_ARTIST & M:N & both partial; attr: instrument, join\_date \\
+15 & \textbf{ISA} (spec.) & ARTIST $\rightarrow$ \{SOLO\_ARTIST, BAND\} & --- & \textbf{disjoint, total} \\
+\bottomrule
+\end{longtable}
+
+\subsection{Requirements the diagram cannot show}
+
+Some rules cannot be drawn in an ER diagram and must be handled later in the schema or
+the application:
+
+\begin{itemize}[leftmargin=1.4em]
+  \item \textbf{Playlist order (R12).} The diagram stores \texttt{position}, but it
+        cannot force the positions in one playlist to be unique and have no gaps.
+  \item \textbf{Plan history (R2).} The diagram shows a user's \emph{current} plan only.
+        It cannot store the history of plan changes, or link a payment to the plan that
+        was active on that date.
+  \item \textbf{Counting for reports (Q4, Q5).} ``Top 10 in 30 days'' and ``users per
+        artist per month'' are computed from the play data. The ER diagram stores the
+        raw plays but not these totals.
+  \item \textbf{Disjoint and total ISA (R4).} The diagram cannot clearly show that every
+        artist is exactly one of solo artist or band; this is only written in the text.
+  \item \textbf{No self-follow (R13).} The diagram cannot stop a user from following
+        themselves. This must be checked in the application.
+\end{itemize}
+
+% ==================================================================
+\section{Relational Schema (derived)}
+% ==================================================================
+
+Primary keys are \textbf{bold and underlined}. Foreign keys (FK) are listed under each
+table. The ISA is mapped using one table per subclass, where each subclass table reuses
+the artist key.
+
+\begin{enumerate}[leftmargin=1.8em]
+  \item \textbf{USER}( \pk{user\_id}, email, display\_name, signup\_date,
+        \emph{plan\_id} ) \\
+        FK: \texttt{plan\_id} $\rightarrow$ PLAN(plan\_id), nullable (R2: a user may have
+        no plan). \emph{(entity USER $+$ 1:N subscribes\_to)}
+  \item \textbf{PLAN}( \pk{plan\_id}, name, monthly\_price, ad\_free )
+  \item \textbf{PAYMENT}( \pk{user\_id}, \pk{payment\_no}, \pk{pay\_date}, amount,
+        plan\_id ) \\
+        FK: \texttt{user\_id} $\rightarrow$ USER(user\_id) \emph{(owner key, weak)};
+        FK: \texttt{plan\_id} $\rightarrow$ PLAN(plan\_id).
+  \item \textbf{ARTIST}( \pk{artist\_id}, name, country )
+  \item \textbf{SOLO\_ARTIST}( \pk{artist\_id}, birth\_date ) \\
+        FK: \texttt{artist\_id} $\rightarrow$ ARTIST(artist\_id)
+        \emph{(table-per-subclass)}.
+  \item \textbf{BAND}( \pk{artist\_id}, formation\_year ) \\
+        FK: \texttt{artist\_id} $\rightarrow$ ARTIST(artist\_id)
+        \emph{(table-per-subclass)}.
+  \item \textbf{BAND\_MEMBER}( \pk{band\_id}, \pk{member\_id}, instrument, join\_date )\\
+        FK: \texttt{band\_id} $\rightarrow$ BAND(artist\_id);
+        FK: \texttt{member\_id} $\rightarrow$ SOLO\_ARTIST(artist\_id).
+        \emph{(M:N member\_of, R5)}
+  \item \textbf{LABEL}( \pk{label\_id}, name, country )
+  \item \textbf{ALBUM}( \pk{album\_id}, title, release\_year, artist\_id, label\_id ) \\
+        FK: \texttt{artist\_id} $\rightarrow$ ARTIST(artist\_id) \emph{(1:N produces)};
+        FK: \texttt{label\_id} $\rightarrow$ LABEL(label\_id) \emph{(1:N releases)}.
+  \item \textbf{TRACK}( \pk{album\_id}, \pk{track\_no}, title, duration\_sec ) \\
+        FK: \texttt{album\_id} $\rightarrow$ ALBUM(album\_id)
+        \emph{(weak, identifying has\_track)}.
+  \item \textbf{PERFORMS\_ON}( \pk{artist\_id}, \pk{album\_id}, \pk{track\_no},
+        is\_featured ) \\
+        FK: \texttt{artist\_id} $\rightarrow$ ARTIST(artist\_id);
+        FK: (\texttt{album\_id}, \texttt{track\_no}) $\rightarrow$
+        TRACK(album\_id, track\_no). \emph{(M:N performs\_on, R9)}
+  \item \textbf{GENRE}( \pk{genre\_id}, name )
+  \item \textbf{ALBUM\_GENRE}( \pk{album\_id}, \pk{genre\_id} ) \\
+        FK: \texttt{album\_id} $\rightarrow$ ALBUM(album\_id);
+        FK: \texttt{genre\_id} $\rightarrow$ GENRE(genre\_id).
+        \emph{(M:N classified\_as, R10)}
+  \item \textbf{PLAYLIST}( \pk{playlist\_id}, title, created\_on, is\_public,
+        owner\_id ) \\
+        FK: \texttt{owner\_id} $\rightarrow$ USER(user\_id) \emph{(1:N owns)}.
+  \item \textbf{PLAYLIST\_TRACK}( \pk{playlist\_id}, \pk{album\_id}, \pk{track\_no},
+        position, added\_on ) \\
+        FK: \texttt{playlist\_id} $\rightarrow$ PLAYLIST(playlist\_id);
+        FK: (\texttt{album\_id}, \texttt{track\_no}) $\rightarrow$
+        TRACK(album\_id, track\_no). \emph{(M:N contains, R12)}
+  \item \textbf{PLAYBACK}( \pk{user\_id}, \pk{played\_at}, album\_id, track\_no,
+        device\_type, completion ) \\
+        FK: \texttt{user\_id} $\rightarrow$ USER(user\_id)
+        \emph{(weak, identifying generates)};
+        FK: (\texttt{album\_id}, \texttt{track\_no}) $\rightarrow$
+        TRACK(album\_id, track\_no) \emph{(of\_track)}.
+  \item \textbf{FOLLOWS\_USER}( \pk{follower\_id}, \pk{followee\_id}, since\_date ) \\
+        FK: \texttt{follower\_id} $\rightarrow$ USER(user\_id);
+        FK: \texttt{followee\_id} $\rightarrow$ USER(user\_id).
+        \emph{(recursive M:N follows\_user, R13)}
+  \item \textbf{FOLLOWS\_ARTIST}( \pk{user\_id}, \pk{artist\_id}, since\_date ) \\
+        FK: \texttt{user\_id} $\rightarrow$ USER(user\_id);
+        FK: \texttt{artist\_id} $\rightarrow$ ARTIST(artist\_id).
+        \emph{(M:N follows\_artist, R14)}
+\end{enumerate}
+
+\paragraph{How the mapping works.} For every 1:N relationship, the key of the ``one''
+side is added as a foreign key on the ``many'' side. Every M:N relationship becomes its
+own table whose key is the two entity keys together. Each weak entity (PAYMENT, TRACK,
+PLAYBACK) includes its owner's key as part of its primary key.
+
+% ==================================================================
+\section{Design Summary}
+% ==================================================================
+
+\textbf{Entities (12):} USER, PLAN, PAYMENT, ARTIST, SOLO\_ARTIST, BAND, LABEL, ALBUM,
+TRACK, GENRE, PLAYLIST, PLAYBACK.
+
+\textbf{Relationships (15):} subscribes\_to, makes, owns, generates, of\_track,
+follows\_user, follows\_artist, produces, releases, has\_track, performs\_on,
+classified\_as, contains, member\_of, ISA.
+
+\bigskip
+\noindent\textbf{Combined total $=$ 12 entities $+$ 15 relationships $=$ 27
+constructs.}
+
+\medskip
+This is well above the target of at least 13 (ideally about 15) entities plus
+relationships. The design also includes all the required advanced features:
+\textbf{weak entities} (PAYMENT, TRACK, PLAYBACK), an \textbf{ISA specialization}
+(ARTIST into SOLO\_ARTIST / BAND), a \textbf{recursive relationship} (follows\_user),
+and several \textbf{M:N relationships that carry their own attributes}.
+
+\end{document}
