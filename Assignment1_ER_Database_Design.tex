@@ -38,8 +38,8 @@
 % Partial key (weak entity discriminator)
 \newcommand{\partialkey}[1]{\emph{#1}}
 
-\title{\textbf{Assignment 1 --- Conceptual Database Design}}
-\author{Databases (TU Graz)}
+\title{\textbf{Assignment 1: Conceptual Database Design}}
+\author{Databases (TU Graz) - Muhammad Saim Akram (12344542)} 
 \date{\today}
 
 \begin{document}
@@ -86,7 +86,7 @@ band like a single person, or losing the order of a playlist) lead to lost money
 worse user experience. This makes the domain a good, realistic design exercise.
 
 % ==================================================================
-\section{Sample Queries (plain English)}
+\section{Sample Queries}
 % ==================================================================
 
 \begin{enumerate}[leftmargin=1.8em]
@@ -111,49 +111,49 @@ The requirements below were written together with the diagram. Each one lists th
 queries it supports.
 
 \begin{description}[leftmargin=0em,style=unboxed]
-  \item[R1 --- Users.] Each \textbf{user} has a \emph{user id}, an email, a display
-        name, and a signup date. \hfill\textit{(Q3, Q6, Q7, Q10)}
-  \item[R2 --- Plans.] Each \textbf{subscription plan} (e.g.\ Free, Premium, Family) has
+  \item[R1: Users.] Each \textbf{user} has a \emph{user id}, an email, a display
+        name, and a signup date. 
+  \item[R2: Plans.] Each \textbf{subscription plan} (e.g.\ Free, Premium, Family) has
         a \emph{plan id}, a name, a monthly price, and an ad-free flag. A user has at
-        most one plan at a time; a user may also have no plan. \hfill\textit{(Q7)}
-  \item[R3 --- Payments (weak).] A user makes \textbf{payments}. A payment has no id of
+        most one plan at a time; a user may also have no plan. 
+  \item[R3: Payments (weak).] A user makes \textbf{payments}. A payment has no id of
         its own; it is identified by its user plus a payment number and date, so it
         cannot exist without the user. It stores an amount and the plan it paid for.
-        \hfill\textit{(Q7)}
-  \item[R4 --- Artists.] Each \textbf{artist} has an \emph{artist id}, a name, and a
+        
+  \item[R4: Artists.] Each \textbf{artist} has an \emph{artist id}, a name, and a
         country. An artist is either a \textbf{solo artist} (a person, with a birth
         date) or a \textbf{band} (with a formation year). Every artist is exactly one of
-        the two (an ISA that is disjoint and total). \hfill\textit{(Q2, Q5, Q6)}
-  \item[R5 --- Band members.] A \textbf{band} has \textbf{solo artists} as members. Each
+        the two (an ISA that is disjoint and total). 
+  \item[R5: Band members.] A \textbf{band} has \textbf{solo artists} as members. Each
         membership stores the instrument and join date. One solo artist can be in many
-        bands, and a band has many members. \hfill\textit{(context for Q2)}
-  \item[R6 --- Labels.] Each \textbf{record label} has a \emph{label id}, a name, and a
-        country. \hfill\textit{(Q8)}
-  \item[R7 --- Albums.] Each \textbf{album} has an \emph{album id}, a title, and a
+        bands, and a band has many members. 
+  \item[R6: Labels.] Each \textbf{record label} has a \emph{label id}, a name, and a
+        country. 
+  \item[R7: Albums.] Each \textbf{album} has an \emph{album id}, a title, and a
         release year. Every album is released by exactly one label and made by exactly
-        one artist. \hfill\textit{(Q1, Q8, Q9)}
-  \item[R8 --- Tracks (weak).] A \textbf{track} belongs to an album and is identified by
+        one artist. 
+  \item[R8: Tracks (weak).] A \textbf{track} belongs to an album and is identified by
         its track number plus the album id, so it cannot exist without the album. It has
-        a title and a duration. \hfill\textit{(Q1, Q4, Q5, Q10)}
-  \item[R9 --- Performs.] Many artists can \textbf{perform} on a track, and an artist can
+        a title and a duration. 
+  \item[R9: Performs.] Many artists can \textbf{perform} on a track, and an artist can
         perform on many tracks (M:N). This stores whether the artist was main or a guest.
-        \hfill\textit{(Q2, Q5)}
-  \item[R10 --- Genres.] Each \textbf{genre} has a \emph{genre id} and a name. An album
-        can have many genres, and a genre has many albums (M:N). \hfill\textit{(Q9)}
-  \item[R11 --- Playlists.] Each \textbf{playlist} has a \emph{playlist id}, a title, a
+        
+  \item[R10: Genres.] Each \textbf{genre} has a \emph{genre id} and a name. An album
+        can have many genres, and a genre has many albums (M:N). 
+  \item[R11: Playlists.] Each \textbf{playlist} has a \emph{playlist id}, a title, a
         creation date, and a public/private flag. Each playlist belongs to one user.
-        \hfill\textit{(Q3)}
-  \item[R12 --- Playlist tracks.] A playlist \textbf{contains} many tracks, and a track
+        
+  \item[R12: Playlist tracks.] A playlist \textbf{contains} many tracks, and a track
         can be in many playlists (M:N). This stores the track's position and when it was
-        added. \hfill\textit{(Q3)}
-  \item[R13 --- Follow users.] A user can \textbf{follow} other users (M:N on users),
-        with a start date. \hfill\textit{(Q6)}
-  \item[R14 --- Follow artists.] A user can \textbf{follow} artists, and an artist has
-        many followers (M:N), with a start date. \hfill\textit{(Q6)}
-  \item[R15 --- Plays (weak).] A \textbf{play} is one user listening to one track at a
+        added. 
+  \item[R13: Follow users.] A user can \textbf{follow} other users (M:N on users),
+        with a start date. 
+  \item[R14: Follow artists.] A user can \textbf{follow} artists, and an artist has
+        many followers (M:N), with a start date. 
+  \item[R15: Plays (weak).] A \textbf{play} is one user listening to one track at a
         time. It is identified by the user plus the timestamp, so it cannot exist without
         the user. It stores the device type and how much of the track was played.
-        \hfill\textit{(Q4, Q5, Q10)}
+        
 \end{description}
 
 % ==================================================================
@@ -329,21 +329,21 @@ participation is total or partial.
 \textbf{\#} & \textbf{Relationship} & \textbf{Between} & \textbf{Card.} & \textbf{Participation} \\
 \midrule
 \endhead
-1  & \textbf{subscribes\_to} & USER --- PLAN & N:1 & USER partial (may have no plan), PLAN partial \\
-2  & \textbf{makes} \emph{(id.)} & USER --- PAYMENT & 1:N & PAYMENT total (weak), USER partial \\
-3  & \textbf{owns} & USER --- PLAYLIST & 1:N & PLAYLIST total, USER partial \\
-4  & \textbf{generates} \emph{(id.)} & USER --- PLAYBACK & 1:N & PLAYBACK total (weak), USER partial \\
-5  & \textbf{of\_track} & PLAYBACK --- TRACK & N:1 & PLAYBACK total, TRACK partial \\
-6  & \textbf{follows\_user} & USER --- USER (recursive) & M:N & both partial; attr: since\_date \\
-7  & \textbf{follows\_artist} & USER --- ARTIST & M:N & both partial; attr: since\_date \\
-8  & \textbf{produces} & ARTIST --- ALBUM & 1:N & ALBUM total, ARTIST partial \\
-9  & \textbf{releases} & LABEL --- ALBUM & 1:N & ALBUM total, LABEL partial \\
-10 & \textbf{has\_track} \emph{(id.)} & ALBUM --- TRACK & 1:N & TRACK total (weak), ALBUM total \\
-11 & \textbf{performs\_on} & ARTIST --- TRACK & M:N & both partial; attr: is\_featured \\
-12 & \textbf{classified\_as} & ALBUM --- GENRE & M:N & both partial \\
-13 & \textbf{contains} & PLAYLIST --- TRACK & M:N & both partial; attr: position, added\_on \\
-14 & \textbf{member\_of} & BAND --- SOLO\_ARTIST & M:N & both partial; attr: instrument, join\_date \\
-15 & \textbf{ISA} (spec.) & ARTIST $\rightarrow$ \{SOLO\_ARTIST, BAND\} & --- & \textbf{disjoint, total} \\
+1  & \textbf{subscribes\_to} & USER - PLAN & N:1 & USER partial (may have no plan), PLAN partial \\
+2  & \textbf{makes} \emph{(id.)} & USER - PAYMENT & 1:N & PAYMENT total (weak), USER partial \\
+3  & \textbf{owns} & USER - PLAYLIST & 1:N & PLAYLIST total, USER partial \\
+4  & \textbf{generates} \emph{(id.)} & USER - PLAYBACK & 1:N & PLAYBACK total (weak), USER partial \\
+5  & \textbf{of\_track} & PLAYBACK - TRACK & N:1 & PLAYBACK total, TRACK partial \\
+6  & \textbf{follows\_user} & USER - USER (recursive) & M:N & both partial; attr: since\_date \\
+7  & \textbf{follows\_artist} & USER - ARTIST & M:N & both partial; attr: since\_date \\
+8  & \textbf{produces} & ARTIST - ALBUM & 1:N & ALBUM total, ARTIST partial \\
+9  & \textbf{releases} & LABEL - ALBUM & 1:N & ALBUM total, LABEL partial \\
+10 & \textbf{has\_track} \emph{(id.)} & ALBUM - TRACK & 1:N & TRACK total (weak), ALBUM total \\
+11 & \textbf{performs\_on} & ARTIST - TRACK & M:N & both partial; attr: is\_featured \\
+12 & \textbf{classified\_as} & ALBUM - GENRE & M:N & both partial \\
+13 & \textbf{contains} & PLAYLIST - TRACK & M:N & both partial; attr: position, added\_on \\
+14 & \textbf{member\_of} & BAND - SOLO\_ARTIST & M:N & both partial; attr: instrument, join\_date \\
+15 & \textbf{ISA} (spec.) & ARTIST $\rightarrow$ \{SOLO\_ARTIST, BAND\} & - & \textbf{disjoint, total} \\
 \bottomrule
 \end{longtable}
 
@@ -358,7 +358,7 @@ the application:
   \item \textbf{Plan history (R2).} The diagram shows a user's \emph{current} plan only.
         It cannot store the history of plan changes, or link a payment to the plan that
         was active on that date.
-  \item \textbf{Counting for reports (Q4, Q5).} ``Top 10 in 30 days'' and ``users per
+  \item \textbf{Counting for reports.} ``Top 10 in 30 days'' and ``users per
         artist per month'' are computed from the play data. The ER diagram stores the
         raw plays but not these totals.
   \item \textbf{Disjoint and total ISA (R4).} The diagram cannot clearly show that every
@@ -368,7 +368,7 @@ the application:
 \end{itemize}
 
 % ==================================================================
-\section{Relational Schema (derived)}
+\section{Relational Schema}
 % ==================================================================
 
 Primary keys are \textbf{bold and underlined}. Foreign keys (FK) are listed under each
