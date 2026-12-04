@@ -7,11 +7,30 @@ Entity-Relationship (ER) diagram and derive a relational schema from it.
 
 ## Contents
 
+### Assignment 1 — Conceptual ER design
+
 | File | Description |
 |------|-------------|
 | `Assignment1_ER_Database_Design.tex` | LaTeX source of the report |
 | `Assignment1_ER_Database_Design.pdf` | Compiled report (the submission document) |
 | `Assignment1_ER_Database_Design.md` | Markdown version of the report |
+
+### Assignment 2 — Relational schema & PostgreSQL
+
+| File | Description |
+|------|-------------|
+| `Assignment2_Relational_Schema.tex` | LaTeX source of the report |
+| `Assignment2_Relational_Schema.pdf` | Compiled report (typed schema + derivation) |
+| `implementation.sql` | `CREATE TABLE` statements for all 18 relations |
+| `data.sql` | `INSERT` statements (8+ rows per table) |
+
+Run the SQL with:
+
+```powershell
+createdb music_stream
+psql -d music_stream -f implementation.sql
+psql -d music_stream -f data.sql
+```
 
 ## What the report covers
 

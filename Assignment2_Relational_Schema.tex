@@ -1,0 +1,199 @@
+\documentclass[11pt,a4paper]{article}
+
+% ------------------------------------------------------------------
+% Assignment 2 - Relational Schema and PostgreSQL Implementation
+% Course: Databases (TU Graz)
+% Domain: Music Streaming Platform
+% Author: Muhammad Saim Akram
+% ------------------------------------------------------------------
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[a4paper,margin=2.2cm]{geometry}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{enumitem}
+\setlist{itemsep=2pt,topsep=3pt,parsep=0pt}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{ulem}
+\normalem
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black,
+  pdftitle={Assignment 2 - Relational Schema},pdfauthor={Muhammad Saim Akram}}
+
+\newcommand{\pk}[1]{\uline{\textbf{#1}}}   % primary key
+\newcommand{\fk}[1]{\emph{#1}}             % foreign key
+
+\title{\textbf{Assignment 2 --- Relational Schema and PostgreSQL Implementation}}
+\author{Muhammad Saim Akram}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{center}
+\textbf{Domain:} Music Streaming Platform \\
+\textbf{Deliverables:} this report, \texttt{implementation.sql}, \texttt{data.sql}
+\end{center}
+
+\hrule
+\vspace{1em}
+
+% ==================================================================
+\section{Changes to the ER Diagram}
+% ==================================================================
+
+The ER diagram from Assignment~1 was kept the same. No conceptual changes were needed;
+the model already translated cleanly into relations. The only adjustment is at the
+\emph{implementation} level (not the conceptual level):
+
+\begin{itemize}
+  \item The entity \textbf{USER} is implemented as the table \texttt{app\_user}, because
+        \texttt{USER} is a reserved word in PostgreSQL. The meaning is unchanged.
+\end{itemize}
+
+All documents (data requirements, ER diagram, and this schema) are therefore consistent.
+
+% ==================================================================
+\section{Relational Schema}
+% ==================================================================
+
+Below is the relational schema in the form
+\texttt{Relation(attr : type, \ldots)}. Primary-key attributes are
+\pk{bold and underlined}; foreign keys are marked \fk{in italics} and explained in
+Section~3.
+
+\begin{enumerate}[leftmargin=1.6em]
+  \item \textbf{PLAN}( \pk{plan\_id} : INT, name : VARCHAR, monthly\_price : NUMERIC,
+        ad\_free : BOOLEAN )
+  \item \textbf{APP\_USER}( \pk{user\_id} : INT, email : VARCHAR, display\_name : VARCHAR,
+        signup\_date : DATE, \fk{plan\_id} : INT )
+  \item \textbf{PAYMENT}( \pk{user\_id} : INT, \pk{payment\_no} : INT, pay\_date : DATE,
+        amount : NUMERIC, \fk{plan\_id} : INT )
+  \item \textbf{GENRE}( \pk{genre\_id} : INT, name : VARCHAR )
+  \item \textbf{LABEL}( \pk{label\_id} : INT, name : VARCHAR, country : VARCHAR )
+  \item \textbf{ARTIST}( \pk{artist\_id} : INT, name : VARCHAR, country : VARCHAR )
+  \item \textbf{SOLO\_ARTIST}( \pk{artist\_id} : INT, birth\_date : DATE )
+  \item \textbf{BAND}( \pk{artist\_id} : INT, formation\_year : INT )
+  \item \textbf{BAND\_MEMBER}( \pk{band\_id} : INT, \pk{member\_id} : INT,
+        instrument : VARCHAR, join\_date : DATE )
+  \item \textbf{ALBUM}( \pk{album\_id} : INT, title : VARCHAR, release\_year : INT,
+        \fk{artist\_id} : INT, \fk{label\_id} : INT )
+  \item \textbf{TRACK}( \pk{album\_id} : INT, \pk{track\_no} : INT, title : VARCHAR,
+        duration\_sec : INT )
+  \item \textbf{PERFORMS\_ON}( \pk{artist\_id} : INT, \pk{album\_id} : INT,
+        \pk{track\_no} : INT, is\_featured : BOOLEAN )
+  \item \textbf{ALBUM\_GENRE}( \pk{album\_id} : INT, \pk{genre\_id} : INT )
+  \item \textbf{PLAYLIST}( \pk{playlist\_id} : INT, title : VARCHAR, created\_on : DATE,
+        is\_public : BOOLEAN, \fk{owner\_id} : INT )
+  \item \textbf{PLAYLIST\_TRACK}( \pk{playlist\_id} : INT, \pk{album\_id} : INT,
+        \pk{track\_no} : INT, position : INT, added\_on : DATE )
+  \item \textbf{PLAYBACK}( \pk{user\_id} : INT, \pk{played\_at} : TIMESTAMP,
+        \fk{album\_id} : INT, \fk{track\_no} : INT, device\_type : VARCHAR,
+        completion : NUMERIC )
+  \item \textbf{FOLLOWS\_USER}( \pk{follower\_id} : INT, \pk{followee\_id} : INT,
+        since\_date : DATE )
+  \item \textbf{FOLLOWS\_ARTIST}( \pk{user\_id} : INT, \pk{artist\_id} : INT,
+        since\_date : DATE )
+\end{enumerate}
+
+% ==================================================================
+\section{How the Schema was Derived from the ER Diagram}
+% ==================================================================
+
+\subsection{Strong entities}
+Each strong entity becomes one relation with the same attributes, and its key becomes
+the primary key: \textbf{PLAN}, \textbf{APP\_USER}, \textbf{GENRE}, \textbf{LABEL},
+\textbf{ARTIST}, \textbf{ALBUM}, and \textbf{PLAYLIST}.
+
+\subsection{Weak entities}
+A weak entity becomes a relation that includes the owner's key as part of its primary
+key, because it cannot be identified on its own:
+\begin{itemize}
+  \item \textbf{PAYMENT} (owner APP\_USER): key (user\_id, payment\_no).
+  \item \textbf{TRACK} (owner ALBUM): key (album\_id, track\_no).
+  \item \textbf{PLAYBACK} (owner APP\_USER): key (user\_id, played\_at).
+\end{itemize}
+Each identifying relationship becomes a foreign key from the weak entity to its owner,
+with \texttt{ON DELETE CASCADE}, since the weak entity must not outlive its owner.
+
+\subsection{ISA specialization (ARTIST)}
+The ISA was mapped using the \emph{table-per-subclass} method: a super-table
+\textbf{ARTIST} plus two sub-tables \textbf{SOLO\_ARTIST} and \textbf{BAND} that reuse
+\texttt{artist\_id} as both primary key and foreign key to ARTIST.
+\\[2pt]
+\textit{Why this choice?} The specialization is total and disjoint but the two subclasses
+have very different attributes (birth date vs.\ formation year) and different
+relationships (only solo artists can be band members). Table-per-subclass keeps these
+separate and avoids the many NULLs that a single combined table would produce.
+
+\subsection{1:N relationships}
+A 1:N relationship is stored as a foreign key on the ``many'' side (no extra table):
+\begin{itemize}
+  \item \emph{subscribes\_to}: \texttt{plan\_id} in APP\_USER (nullable, as a user may
+        have no plan).
+  \item \emph{owns}: \texttt{owner\_id} in PLAYLIST (NOT NULL).
+  \item \emph{produces} / \emph{releases}: \texttt{artist\_id}, \texttt{label\_id} in
+        ALBUM (both NOT NULL).
+\end{itemize}
+
+\subsection{M:N relationships}
+Every M:N relationship becomes its own relation whose primary key is the combination of
+the participating keys. Descriptive attributes of the relationship are stored in that
+relation:
+\begin{itemize}
+  \item \textbf{BAND\_MEMBER} (member\_of) --- with instrument, join\_date.
+  \item \textbf{PERFORMS\_ON} (performs\_on) --- with is\_featured.
+  \item \textbf{ALBUM\_GENRE} (classified\_as).
+  \item \textbf{PLAYLIST\_TRACK} (contains) --- with position, added\_on.
+  \item \textbf{FOLLOWS\_USER} (recursive follows\_user) --- with since\_date.
+  \item \textbf{FOLLOWS\_ARTIST} (follows\_artist) --- with since\_date.
+\end{itemize}
+
+\subsection{Integrity constraints captured in SQL}
+Many requirements from Assignment~1 are enforced directly in
+\texttt{implementation.sql}:
+\begin{itemize}
+  \item \textbf{Keys and uniqueness:} every relation has a \texttt{PRIMARY KEY};
+        \texttt{email}, plan \texttt{name}, genre \texttt{name}, and label \texttt{name}
+        are \texttt{UNIQUE}.
+  \item \textbf{Mandatory data:} \texttt{NOT NULL} on required attributes
+        (e.g.\ album \texttt{artist\_id}/\texttt{label\_id}, playlist \texttt{owner\_id}).
+  \item \textbf{Value checks:} prices and amounts $\ge 0$; \texttt{completion} between
+        0 and 1; \texttt{position} and \texttt{track\_no} positive.
+  \item \textbf{Playlist order (R12):} \texttt{UNIQUE(playlist\_id, position)} stops two
+        tracks sharing a position in one playlist.
+  \item \textbf{No self-follow (R13):} \texttt{CHECK (follower\_id <> followee\_id)}.
+  \item \textbf{Referential actions:} identifying/weak links use
+        \texttt{ON DELETE CASCADE}; the user--plan link uses \texttt{ON DELETE SET NULL}
+        (the user stays, with no plan); album \ensuremath{\to} artist/label use
+        \texttt{ON DELETE RESTRICT} to protect the catalog.
+\end{itemize}
+
+A few requirements remain application-level and cannot be a simple table constraint
+(e.g.\ gap-free playlist positions, and the history of plan changes over time), as
+already noted in Assignment~1.
+
+% ==================================================================
+\section{SQL Files}
+% ==================================================================
+
+\begin{itemize}
+  \item \texttt{implementation.sql} --- \texttt{CREATE TABLE} statements for all 18
+        relations, with types, primary keys, \texttt{NOT NULL}/\texttt{UNIQUE},
+        \texttt{CHECK} and default values, and \texttt{FOREIGN KEY} constraints with
+        explicit \texttt{ON DELETE}/\texttt{ON UPDATE} policies. Comments explain each
+        constraint.
+  \item \texttt{data.sql} --- \texttt{INSERT} statements with at least 8 rows per
+        relation, inserted in foreign-key-safe order (referenced rows first).
+\end{itemize}
+
+\paragraph{How to run.}
+\begin{verbatim}
+createdb music_stream
+psql -d music_stream -f implementation.sql
+psql -d music_stream -f data.sql
+\end{verbatim}
+
+\end{document}
